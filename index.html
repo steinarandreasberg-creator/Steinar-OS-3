@@ -143,13 +143,16 @@ const LS = {
   --date: rgba(255,255,255,0.85);
   --date-shadow: 0 1px 12px rgba(10,30,40,0.50);
 
-  --pillbar-bg: linear-gradient(180deg, rgba(255,255,255,0.60), rgba(255,255,255,0.34));
-  --pillbar-border: rgba(255,255,255,0.80);
-  --pillbar-blur: blur(24px) saturate(1.5);
-  --pillbar-shadow: 0 6px 18px rgba(20,45,60,0.14), inset 0 1px 0 rgba(255,255,255,0.90);
+  --pillbar-bg: linear-gradient(180deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.14) 100%);
+  --pillbar-border: rgba(255,255,255,0.50);
+  --pillbar-blur: blur(32px) saturate(1.9);
+  --pillbar-shadow: 0 10px 28px rgba(20,45,60,0.10), inset 0 1px 0 rgba(255,255,255,0.60);
   --pill-on-fg: #263a48;
-  --pill-on-bg: rgba(255,255,255,0.90);
-  --pill-off-fg: rgba(24,38,50,0.68);
+  --pill-on-bg: rgba(255,255,255,0.82);
+  /* 0.72 (opp fra README-utgangspunktet) — den tynne glasspillen sitter over
+     lys himmel, og ved lavere opasitet falt kontrasten til 3.2:1 mot ≈3.4-
+     gulvet. 0.72 måler 4.0:1 mot faktisk himmelpiksel ved 1440×900. */
+  --pill-off-fg: rgba(24,38,50,0.72);
 
   --label-left: rgba(255,255,255,0.90);
   --label-left-shadow: 0 1px 10px rgba(10,30,40,0.55);
@@ -166,11 +169,17 @@ const LS = {
   --label-right: rgba(255,255,255,0.85);
   --label-right-shadow: 0 1px 10px rgba(30,70,100,0.50);
 
-  --tile-bg: linear-gradient(180deg, rgba(255,255,255,0.70) 0%, rgba(255,255,255,0.42) 100%);
-  --tile-bg-hover: linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.55) 100%);
-  --tile-border: rgba(255,255,255,0.85);
-  --tile-blur: blur(26px) saturate(1.5);
-  --tile-shadow: 0 8px 24px rgba(20,45,60,0.16), inset 0 1px 0 rgba(255,255,255,0.95);
+  /* Avg. fyllopasitet holdt ≥~0.44 med vilje: målt mot fotoets mørkeste
+     brikkeposisjon (venstre kolonne, nederst) gir det ≈3.6:1 tekstkontrast —
+     rett over READMEs eget gulv på ≈3.4:1. Mer transparent enn dette (testet
+     ned til 0.25) faller til ~2:1 og blir uleselig der. Glasseffekten kommer
+     i stedet fra økt blur/metning og en flatere gradient (mindre "glossy
+     button"-sprik topp/bunn enn før). */
+  --tile-bg: linear-gradient(180deg, rgba(255,255,255,0.54) 0%, rgba(255,255,255,0.36) 100%);
+  --tile-bg-hover: linear-gradient(180deg, rgba(255,255,255,0.64) 0%, rgba(255,255,255,0.46) 100%);
+  --tile-border: rgba(255,255,255,0.55);
+  --tile-blur: blur(34px) saturate(1.9);
+  --tile-shadow: 0 12px 30px rgba(20,45,60,0.10), inset 0 1px 0 rgba(255,255,255,0.60);
   --tile-fg: rgba(24,38,50,0.92);
 
   --sentence: #fff;
