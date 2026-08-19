@@ -144,7 +144,7 @@ const LS = {
   --date-shadow: 0 1px 12px rgba(10,30,40,0.50);
 
   --pillbar-bg: linear-gradient(180deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.14) 100%);
-  --pillbar-border: rgba(255,255,255,0.50);
+  --pillbar-border: rgba(255,255,255,0.70);
   --pillbar-blur: blur(32px) saturate(1.9);
   --pillbar-shadow: 0 10px 28px rgba(20,45,60,0.10), inset 0 1px 0 rgba(255,255,255,0.60);
   --pill-on-fg: #263a48;
@@ -177,7 +177,7 @@ const LS = {
      button"-sprik topp/bunn enn før). */
   --tile-bg: linear-gradient(180deg, rgba(255,255,255,0.54) 0%, rgba(255,255,255,0.36) 100%);
   --tile-bg-hover: linear-gradient(180deg, rgba(255,255,255,0.64) 0%, rgba(255,255,255,0.46) 100%);
-  --tile-border: rgba(255,255,255,0.55);
+  --tile-border: rgba(255,255,255,0.75);
   --tile-blur: blur(34px) saturate(1.9);
   --tile-shadow: 0 12px 30px rgba(20,45,60,0.10), inset 0 1px 0 rgba(255,255,255,0.60);
   --tile-fg: rgba(24,38,50,0.92);
@@ -346,6 +346,9 @@ a { color: inherit; text-decoration: none; }
 }
 
 .themebar {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
   display: flex;
   gap: 2px;
   padding: 3px;
@@ -355,6 +358,15 @@ a { color: inherit; text-decoration: none; }
   -webkit-backdrop-filter: var(--pillbar-blur);
   backdrop-filter: var(--pillbar-blur);
   box-shadow: var(--pillbar-shadow);
+}
+
+:root[data-theme='light'] .themebar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 120% at 30% 0%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 65%);
 }
 
 .themebar button {
@@ -442,7 +454,16 @@ a { color: inherit; text-decoration: none; }
 .column-edit svg { display: block; }
 
 .tile {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
   flex: 1;
+  /* Kolonnen har fast vertikalt spenn og brikkene deler det likt — med
+     mange lenker eller et lavt vindu presset de seg tidligere ned til
+     nesten ingenting. Under denne høyden slutter de å krympe og kolonnen
+     strekker seg i stedet forbi bottom:230px (ingen clipping — .column har
+     ikke overflow satt), fremfor å bli uleselig små. */
+  min-height: 44px;
   display: grid;
   align-content: center;
   padding: 0 16px;
@@ -460,6 +481,21 @@ a { color: inherit; text-decoration: none; }
 
 .tile:hover { background: var(--tile-bg-hover); transform: translateY(-1px); }
 .tile:focus-visible { outline: 2px solid var(--tile-fg); outline-offset: 2px; }
+
+/* Glassrefleks — kun lys modus. Et mykt lysglimt øverst i venstre hjørne
+   som falmer før midten, så det aldri ligger over teksten. Ren pynt:
+   pointer-events:none, ingen effekt på kontrast siden den bare dekker den
+   øverste tredjedelen av brikken. */
+:root[data-theme='light'] .tile::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 65% at 22% 8%, rgba(255,255,255,0.60) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 42%);
+}
 
 /* ── Dagens setning ───────────────────────────────────────────────── */
 .sentence {
