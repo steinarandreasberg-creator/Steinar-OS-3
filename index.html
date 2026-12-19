@@ -37,9 +37,10 @@ const PROJECTS = [
 
 // Bakgrunnsfoto per tema. Bytt foto = bytt disse stiene (behold begge
 // formatene — AVIF er primær, WebP er fallback).
+// Foto: Rino Falstad / Unsplash (MHzY2BQAQvI).
 const BACKGROUNDS = {
-  light: { avif: 'assets/fjord.avif',       webp: 'assets/fjord.webp' },
-  dark:  { avif: 'assets/fjord-night.avif', webp: 'assets/fjord-night.webp' },
+  light: { avif: 'assets/helikopter.avif', webp: 'assets/helikopter.webp' },
+  dark:  { avif: 'assets/helikopter.avif', webp: 'assets/helikopter.webp' }, // dempes av --scrim
 };
 
 // ── Google Calendar ──────────────────────────────────────────────────
@@ -131,7 +132,7 @@ const LS = {
 }
 
 :root[data-theme='light'] {
-  --scrim: linear-gradient(180deg, rgba(18,38,48,0.28) 0%, rgba(20,45,55,0.06) 40%, rgba(10,28,36,0.42) 100%);
+  --scrim: linear-gradient(180deg, rgba(18,38,48,0.40) 0%, rgba(20,45,55,0.08) 45%, rgba(10,28,36,0.42) 100%);
 
   --clock: #fff;
   --clock-shadow: 0 2px 22px rgba(10,30,40,0.45);
@@ -149,20 +150,13 @@ const LS = {
      gulvet. 0.72 måler 4.0:1 mot faktisk himmelpiksel ved 1440×900. */
   --pill-off-fg: rgba(24,38,50,0.72);
 
-  --label-left: rgba(255,255,255,0.90);
-  --label-left-shadow: 0 1px 10px rgba(10,30,40,0.55);
+  --label-left: rgba(255,255,255,0.95);
+  --label-left-shadow: 0 1px 2px rgba(10,30,40,0.60), 0 0 12px rgba(10,30,40,0.75);
 
-  /* README oppgir mørk tekst her — rgba(24,38,50,0.72) uten skygge — fordi
-     «PROSJEKTER» skal ligge over den lyseste delen av bildet. Med dette
-     fotoet, i full viewport, gjør den ikke det: målt mot faktiske piksler
-     (foto + scrim) lander etiketten på 105,110,78 ved 1440×900, og mørk
-     tekst gir 2.2:1 — under READMEs eget gulv på ≈3.4:1. Samme bilde ved
-     1280×720 / 1512×982 / 1920×1080 gir 2.0–2.4:1.
-     Følger derfor READMEs overordnede regel — «tekst direkte på fotoet må
-     ta farge etter pikslene under seg» — og bruker prototypens 3A-verdi,
-     som måler 4.3–5.3:1. Bytter du til et lysere foto: sett den tilbake. */
-  --label-right: rgba(255,255,255,0.85);
-  --label-right-shadow: 0 1px 10px rgba(30,70,100,0.50);
+  /* Hvit tekst med mørk glød: himmelen i helikopterfotoet er mellomlys, så
+     skyggen bærer mye av kontrasten. */
+  --label-right: rgba(255,255,255,0.95);
+  --label-right-shadow: 0 1px 2px rgba(10,30,40,0.60), 0 0 12px rgba(10,30,40,0.75);
 
   /* Avg. fyllopasitet holdt ≥~0.44 med vilje: målt mot fotoets mørkeste
      brikkeposisjon (venstre kolonne, nederst) gir det ≈3.6:1 tekstkontrast —
@@ -205,7 +199,7 @@ const LS = {
 }
 
 :root[data-theme='dark'] {
-  --scrim: linear-gradient(180deg, rgba(6,12,22,0.35) 0%, rgba(8,14,24,0.10) 42%, rgba(4,8,15,0.60) 100%);
+  --scrim: linear-gradient(180deg, rgba(6,12,22,0.64) 0%, rgba(8,14,24,0.48) 42%, rgba(4,8,15,0.72) 100%);
 
   --clock: rgba(240,246,252,0.95);
   --clock-shadow: none;
@@ -220,9 +214,9 @@ const LS = {
   --pill-on-bg: rgba(226,238,250,0.90);
   --pill-off-fg: rgba(226,238,250,0.55);
 
-  --label-left: rgba(226,238,250,0.45);
+  --label-left: rgba(226,238,250,0.70);
   --label-left-shadow: none;
-  --label-right: rgba(226,238,250,0.45);
+  --label-right: rgba(226,238,250,0.70);
   --label-right-shadow: none;
 
   --tile-bg: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.06) 100%);
@@ -280,7 +274,8 @@ a { color: inherit; text-decoration: none; }
 
 /* ── Lag ──────────────────────────────────────────────────────────── */
 .bg, .bg img, .scrim { position: absolute; inset: 0; }
-.bg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 25 % fra toppen: rotoren beholdes når 4:3-fotoet beskjæres til bredskjerm. */
+.bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
 .scrim { background: var(--scrim); }
 
 .stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
