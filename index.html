@@ -37,10 +37,10 @@ const PROJECTS = [
 
 // Bakgrunnsfoto per tema. Bytt foto = bytt disse stiene (behold begge
 // formatene — AVIF er primær, WebP er fallback).
-// Foto: Rino Falstad / Unsplash (MHzY2BQAQvI), himmel og trær forlenget mot høyre.
+// Foto: Rino Falstad / Unsplash (MHzY2BQAQvI), himmel og trær forlenget på sidene.
 const BACKGROUNDS = {
-  light: { avif: 'assets/helikopter-bred.avif', webp: 'assets/helikopter-bred.webp' },
-  dark:  { avif: 'assets/helikopter-bred.avif', webp: 'assets/helikopter-bred.webp' }, // dempes av --scrim
+  light: { avif: 'assets/helikopter-vid.avif', webp: 'assets/helikopter-vid.webp' },
+  dark:  { avif: 'assets/helikopter-vid.avif', webp: 'assets/helikopter-vid.webp' }, // dempes av --scrim
 };
 
 // ── Google Calendar ──────────────────────────────────────────────────
@@ -125,10 +125,11 @@ const LS = {
   --side: 38px;
   --top: 34px;
   --bottom: 44px;
-  --col-w: 168px;
-  --col-w-min: 132px;
+  --col-w: 150px;
+  --col-gap: 12px;
+  --cols-w: calc(2 * var(--col-w) + var(--col-gap));
+  --week-w: 286px;
   --tile-gap: 9px;
-  --card-gap: 18px;
 }
 
 :root[data-theme='light'] {
@@ -153,10 +154,6 @@ const LS = {
   --label-left: rgba(255,255,255,0.95);
   --label-left-shadow: 0 1px 2px rgba(10,30,40,0.60), 0 0 12px rgba(10,30,40,0.75);
 
-  /* Hvit tekst med mørk glød: himmelen i helikopterfotoet er mellomlys, så
-     skyggen bærer mye av kontrasten. */
-  --label-right: rgba(255,255,255,0.95);
-  --label-right-shadow: 0 1px 2px rgba(10,30,40,0.60), 0 0 12px rgba(10,30,40,0.75);
 
   /* Avg. fyllopasitet holdt ≥~0.44 med vilje: målt mot fotoets mørkeste
      brikkeposisjon (venstre kolonne, nederst) gir det ≈3.6:1 tekstkontrast —
@@ -176,6 +173,7 @@ const LS = {
   --sentence-em: rgba(255,255,255,0.82);
 
   --card-bg: rgba(18,38,56,0.42);
+  --week-bg: rgba(18,34,48,0.60);
   --card-border: rgba(255,255,255,0.40);
   --card-blur: blur(30px) saturate(1.2);
   --card-shadow: none;
@@ -216,8 +214,6 @@ const LS = {
 
   --label-left: rgba(226,238,250,0.70);
   --label-left-shadow: none;
-  --label-right: rgba(226,238,250,0.70);
-  --label-right-shadow: none;
 
   --tile-bg: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.06) 100%);
   --tile-bg-hover: linear-gradient(180deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.10) 100%);
@@ -230,6 +226,7 @@ const LS = {
   --sentence-shadow: none;
   --sentence-em: rgba(240,246,252,0.70);
 
+  --week-bg: rgba(14,20,28,0.52);
   --card-bg: linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.05) 100%);
   --card-border: rgba(255,255,255,0.18);
   --card-blur: blur(30px) saturate(1.4);
@@ -275,7 +272,7 @@ a { color: inherit; text-decoration: none; }
 /* ── Lag ──────────────────────────────────────────────────────────── */
 .bg, .bg img, .scrim { position: absolute; inset: 0; }
 /* 25 % fra toppen: rotoren beholdes når fotoet beskjæres til bredskjerm. */
-.bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
+.bg img { width: 100%; height: 100%; object-fit: cover; object-position: 52% 25%; display: block; }
 .scrim { background: var(--scrim); }
 
 .stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
@@ -362,7 +359,7 @@ a { color: inherit; text-decoration: none; }
 /* ── Kolonner ─────────────────────────────────────────────────────── */
 .column {
   position: absolute;
-  top: 170px;
+  top: 150px;
   bottom: 230px;
   width: var(--col-w);
   display: flex;
@@ -370,8 +367,8 @@ a { color: inherit; text-decoration: none; }
   gap: var(--tile-gap);
 }
 
-.column--left  { left: var(--side); }
-.column--right { right: var(--side); text-align: right; }
+.column--shortcuts { left: var(--side); }
+.column--projects  { left: calc(var(--side) + var(--col-w) + var(--col-gap)); }
 
 .column-label-row {
   flex: none;
@@ -381,8 +378,7 @@ a { color: inherit; text-decoration: none; }
   margin-bottom: 2px;
 }
 
-.column--left  .column-label-row { padding-left: 2px;  color: var(--label-left);  text-shadow: var(--label-left-shadow); }
-.column--right .column-label-row { padding-right: 2px; color: var(--label-right); text-shadow: var(--label-right-shadow); flex-direction: row-reverse; }
+.column .column-label-row { padding-left: 2px; color: var(--label-left); text-shadow: var(--label-left-shadow); }
 
 .column-label {
   font-size: 9px;
@@ -470,9 +466,10 @@ a { color: inherit; text-decoration: none; }
 /* ── Dagens setning ───────────────────────────────────────────────── */
 .sentence {
   position: absolute;
-  left: var(--side);
-  bottom: 56px;
-  width: 330px;
+  left: calc(var(--side) + var(--cols-w) + 34px);
+  right: calc(var(--side) + var(--week-w) + 34px);
+  bottom: 52px;
+  max-width: 460px;
   font-family: 'Instrument Serif', serif;
   font-size: 46px;
   line-height: 1.06;
@@ -483,29 +480,18 @@ a { color: inherit; text-decoration: none; }
 
 .sentence em { font-style: italic; color: var(--sentence-em); }
 
-/* ── Kortrad ──────────────────────────────────────────────────────── */
-.cards {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: var(--bottom);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--card-gap);
-  pointer-events: none;
-}
-
+/* ── Vurderingskort ───────────────────────────────────────────────── */
 .card {
-  position: relative;
-  width: 262px;
+  position: absolute;
+  left: var(--side);
+  bottom: var(--bottom);
+  width: var(--cols-w);
   height: 162px;
   padding: 20px;
   border-radius: 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  pointer-events: auto;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   -webkit-backdrop-filter: var(--card-blur);
@@ -568,27 +554,123 @@ a { color: inherit; text-decoration: none; }
   color: var(--card-footnote);
 }
 
-.card-lines { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-
-.card-primary {
-  font-size: 24px;
-  font-weight: 300;
-  line-height: 1.15;
+/* ── Ukesblokk ────────────────────────────────────────────────────── */
+.week {
+  position: absolute;
+  right: var(--side);
+  top: 92px;
+  bottom: var(--bottom);
+  width: var(--week-w);
+  padding: 20px 12px 14px;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--week-bg);
+  border: 1px solid var(--card-border);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  box-shadow: var(--card-shadow);
   color: var(--card-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.card-secondary {
-  font-size: 15px;
-  font-weight: 300;
-  line-height: 1.15;
-  color: var(--card-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.week-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 10px;
 }
+
+.week-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: thin;
+}
+
+.week-day {
+  appearance: none;
+  flex: 1 0 auto;
+  min-height: 44px;
+  width: 100%;
+  margin: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 13px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  text-align: left;
+  font: inherit;
+  font-weight: 300;
+  color: inherit;
+  background: transparent;
+}
+
+button.week-day { cursor: pointer; transition: background 140ms ease; }
+button.week-day:hover { background: rgba(255,255,255,0.10); }
+.week-day:focus-visible, .week-back:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.week-day[data-today] { background: rgba(255,255,255,0.17); }
+.week-name { font-size: 12px; color: var(--card-secondary); }
+.week-day[data-today] .week-name { color: var(--card-primary); font-weight: 400; }
+.week-sessions { display: grid; gap: 5px; min-width: 0; }
+
+.week-session {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.week-day[data-today] .week-session { font-size: 18px; }
+.week-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-time { font-size: 11px; color: var(--card-secondary); font-variant-numeric: tabular-nums; }
+.week-none { font-size: 14px; color: var(--card-secondary); }
+
+.dot { width: 8px; height: 8px; border-radius: 999px; background: var(--dot); }
+[data-kind='styrke'] { --dot: #fac775; }
+[data-kind='loping'] { --dot: #6fd6b6; }
+[data-kind='marsj']  { --dot: #9cc8f5; }
+
+.week-foot {
+  flex: none;
+  display: flex;
+  gap: 14px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 300;
+  color: var(--card-secondary);
+}
+.week-foot span { display: flex; align-items: center; gap: 6px; }
+.week-foot a { text-decoration: underline; text-underline-offset: 3px; color: var(--card-primary); }
+
+.week-back {
+  appearance: none;
+  border: 0;
+  margin: 0 0 0 -6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--card-primary);
+  cursor: pointer;
+}
+
+.detail { padding: 4px 10px 10px; display: grid; gap: 18px; font-weight: 300; }
+.detail-title { margin: 0; font-size: 21px; font-weight: 300; line-height: 1.2; overflow-wrap: anywhere; }
+.detail-meta { margin: 5px 0 0; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--card-secondary); }
+.detail-notes { margin: 10px 0 0; font-size: 13px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.detail-log { border-top: 1px solid rgba(255,255,255,0.18); padding-top: 14px; display: grid; gap: 11px; font-size: 13px; }
+.detail-log-head { font-size: 12px; color: var(--card-secondary); }
+.detail-sets { margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--card-secondary); font-variant-numeric: tabular-nums; }
 
 [hidden] { display: none !important; }
 
@@ -727,19 +809,40 @@ a { color: inherit; text-decoration: none; }
 
 /* ── Responsivt ───────────────────────────────────────────────────── */
 @media (max-width: 1280px) {
-  :root { --col-w: 148px; }
+  :root { --col-w: 130px; --week-w: 260px; }
+  .sentence { font-size: 36px; }
 }
 
-@media (max-width: 1100px) {
-  :root { --col-w: var(--col-w-min); }
-  .cards { flex-direction: column; align-items: center; gap: 12px; }
-  .column { bottom: 400px; }
+@media (max-width: 1000px) {
+  :root { --col-w: 116px; --col-gap: 9px; --week-w: 240px; }
   .sentence { display: none; }
 }
 
+/* Lave vinduer: kolonnene skal ikke gå ned i vurderingskortet. */
+@media (max-height: 790px) and (min-width: 821px) {
+  .column { top: 136px; bottom: 190px; }
+  .tile { min-height: 34px; border-radius: 12px; }
+  .card { height: 126px; padding: 16px 20px; }
+  .card-number { font-size: 60px; }
+}
+
+/* Smalt: alt stables og siden ruller. */
 @media (max-width: 820px) {
-  :root { --side: 22px; }
-  .column { top: 148px; }
+  :root { --side: 20px; --bottom: 24px; }
+  .bg, .scrim { position: fixed; }
+  .stage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 22px 12px;
+    padding: 0 var(--side) var(--bottom);
+    overflow-y: auto;
+  }
+  .topbar, .column, .card, .week { position: relative; inset: auto; width: auto; }
+  .topbar, .card, .week { grid-column: 1 / -1; }
+  .topbar { padding: var(--top) 0 0; }
+  .tile { flex: none; }
+  .week-body { overflow: visible; }
 }
 </style>
 </head>
@@ -778,7 +881,7 @@ a { color: inherit; text-decoration: none; }
     </div>
   </div>
 
-  <nav class="column column--left" aria-label="Snarveier">
+  <nav class="column column--shortcuts" aria-label="Snarveier">
     <div class="column-label-row">
       <span class="column-label">Snarveier</span>
       <button type="button" class="column-edit" data-kind="shortcuts" aria-label="Rediger snarveier">
@@ -787,7 +890,7 @@ a { color: inherit; text-decoration: none; }
     </div>
   </nav>
 
-  <nav class="column column--right" aria-label="Prosjekter">
+  <nav class="column column--projects" aria-label="Prosjekter">
     <div class="column-label-row">
       <span class="column-label">Prosjekter</span>
       <button type="button" class="column-edit" data-kind="projects" aria-label="Rediger prosjekter">
@@ -798,28 +901,21 @@ a { color: inherit; text-decoration: none; }
 
   <div class="sentence" id="sentence"></div>
 
-  <div class="cards">
-
-    <a class="card" id="card-assessment" href="/vurderinger">
-      <div class="card-icon" aria-hidden="true">↗</div>
-      <div class="card-label" id="assessment-label">Neste vurdering</div>
-      <div class="card-count">
-        <div class="card-number" id="assessment-days">–</div>
-        <div class="card-unit" id="assessment-unit" hidden>dager</div>
-      </div>
-      <div class="card-footnote" id="assessment-footnote">–</div>
-    </a>
-
-    <div class="card" id="card-plan">
-      <div class="card-label" id="plan-label">På planen i dag</div>
-      <div class="card-lines">
-        <div class="card-primary" id="plan-primary">–</div>
-        <div class="card-secondary" id="plan-secondary" hidden></div>
-      </div>
-      <div class="card-footnote" id="plan-footnote"></div>
+  <a class="card" id="card-assessment" href="/vurderinger">
+    <div class="card-icon" aria-hidden="true">↗</div>
+    <div class="card-label" id="assessment-label">Neste vurdering</div>
+    <div class="card-count">
+      <div class="card-number" id="assessment-days">–</div>
+      <div class="card-unit" id="assessment-unit" hidden>dager</div>
     </div>
+    <div class="card-footnote" id="assessment-footnote">–</div>
+  </a>
 
-  </div>
+  <section class="week" id="week" aria-label="Trening denne uka">
+    <div class="week-head" id="week-head"></div>
+    <div class="week-body" id="week-body"></div>
+    <div class="week-foot" id="week-foot"></div>
+  </section>
 
 </div>
 
@@ -965,8 +1061,8 @@ applyTheme(document.documentElement.dataset.themeChoice || 'auto');
    ══════════════════════════════════════════════════════════════════ */
 
 const EDITOR_TARGETS = {
-  shortcuts: { lsKey: 'shortcuts', selector: '.column--left',  fallback: SHORTCUTS, title: 'Rediger snarveier' },
-  projects:  { lsKey: 'projects',  selector: '.column--right', fallback: PROJECTS,  title: 'Rediger prosjekter' },
+  shortcuts: { lsKey: 'shortcuts', selector: '.column--shortcuts', fallback: SHORTCUTS, title: 'Rediger snarveier' },
+  projects:  { lsKey: 'projects',  selector: '.column--projects',  fallback: PROJECTS,  title: 'Rediger prosjekter' },
 };
 
 function loadList(kind) {
@@ -987,8 +1083,8 @@ function renderColumn(selector, items) {
   }
 }
 
-renderColumn('.column--left', loadList('shortcuts'));
-renderColumn('.column--right', loadList('projects'));
+renderColumn('.column--shortcuts', loadList('shortcuts'));
+renderColumn('.column--projects', loadList('projects'));
 
 /**
  * Liten editor for snarveier/prosjekter — navn + URL, ingen egen stor knapp
@@ -1182,9 +1278,18 @@ function isLive(ev) {
   return ev.status !== 'cancelled' && Boolean(ev.start?.date || ev.start?.dateTime);
 }
 
+/** Kalenderbeskrivelser kan inneholde HTML — behold bare teksten. */
+function plainText(html) {
+  if (!html) return '';
+  const spaced = html.replace(/<br\s*\/?>|<\/(p|div|li)>/gi, '\n');
+  return new DOMParser().parseFromString(spaced, 'text/html').body.textContent.trim();
+}
+
 async function loadCalendarData(token) {
   const today = osloDate();
-  const timeMin = new Date(`${today}T00:00:00Z`).toISOString();
+  // Fra mandag, så ukesblokken også får med dagene som har vært.
+  const monday = mondayOf(today);
+  const timeMin = new Date(`${monday}T00:00:00Z`).toISOString();
   const end = new Date(`${today}T00:00:00Z`);
   end.setUTCMonth(end.getUTCMonth() + CAL_WINDOW_MONTHS);
   const timeMax = end.toISOString();
@@ -1201,13 +1306,18 @@ async function loadCalendarData(token) {
     .filter(a => a.date)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  const toSession = ev => ({ date: eventDate(ev), title: ev.summary || '' });
+  const toSession = ev => ({
+    date: eventDate(ev),
+    time: ev.start?.dateTime ? fmtTime.format(new Date(ev.start.dateTime)) : '',
+    title: ev.summary || '',
+    notes: plainText(ev.description),
+  });
   const sessions = {
     styrke: styrke.filter(isLive).map(toSession).filter(s => s.date && s.title).sort((a, b) => a.date.localeCompare(b.date)),
     loping: loping.filter(isLive).map(toSession).filter(s => s.date && s.title).sort((a, b) => a.date.localeCompare(b.date)),
   };
 
-  return { assessments, sessions, fetchedAt: Date.now(), fetchedFor: today };
+  return { assessments, sessions, fetchedAt: Date.now(), fetchedFor: today, fetchedFrom: monday };
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -1219,10 +1329,9 @@ const el = {
   assessmentDays:     document.getElementById('assessment-days'),
   assessmentUnit:     document.getElementById('assessment-unit'),
   assessmentFootnote: document.getElementById('assessment-footnote'),
-  planLabel:          document.getElementById('plan-label'),
-  planPrimary:        document.getElementById('plan-primary'),
-  planSecondary:      document.getElementById('plan-secondary'),
-  planFootnote:       document.getElementById('plan-footnote'),
+  weekHead:           document.getElementById('week-head'),
+  weekBody:           document.getElementById('week-body'),
+  weekFoot:           document.getElementById('week-foot'),
   sentence:           document.getElementById('sentence'),
 };
 
@@ -1253,45 +1362,140 @@ function renderAssessmentCard(cal) {
   fadeIn(el.assessmentDays);
 }
 
-/** Dagens økter: styrke = hovedlinje, løping = sekundærlinje. */
+/** Titlene på dagens økter. Brukes av dagens setning. */
 function todaySessions(cal) {
   const today = osloDate();
   const pick = list => (list || []).filter(s => s.date === today).map(s => s.title);
   return { styrke: pick(cal?.sessions?.styrke), loping: pick(cal?.sessions?.loping) };
 }
 
-function renderPlanCard(cal) {
+const KIND_LABEL = { styrke: 'Styrke', loping: 'Løping', marsj: 'Marsj' };
+
+/** Alle økter på en dato, i tidsrekkefølge. Marsj ligger i styrkekalenderen. */
+function sessionsOn(cal, date) {
+  const pick = (list, kind) => (list || []).filter(s => s.date === date).map(s => ({
+    ...s, kind: kind === 'styrke' && /marsj|gåtur/i.test(s.title) ? 'marsj' : kind,
+  }));
+  return [...pick(cal?.sessions?.styrke, 'styrke'), ...pick(cal?.sessions?.loping, 'loping')]
+    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+}
+
+/** Liten DOM-hjelper. Tekst settes alltid som tekst, aldri som HTML. */
+function h(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+
+function dot(kind) {
+  const node = h('span', 'dot');
+  node.dataset.kind = kind;
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
+let openDay = null; // datoen detaljvisningen viser, eller null for uka
+
+function renderWeek(cal) {
+  if (openDay) return renderDay(cal, openDay);
+
   const today = osloDate();
-  const { styrke, loping } = todaySessions(cal);
+  const monday = mondayOf(today);
+  const from = cal?.fetchedFrom || cal?.fetchedFor; // dager før dette er ikke hentet
 
-  el.planFootnote.textContent = `${capitalize(weekdayOf(today))} · uke ${isoWeek(today)}`;
+  el.weekHead.replaceChildren(
+    h('span', 'card-label', 'Trening'),
+    h('span', 'card-label', `Uke ${isoWeek(today)}`),
+  );
 
-  if (!styrke.length && !loping.length) {
-    // Ingen av kalenderne har noe i dag: dempet etikett + tankestrek.
-    el.planLabel.dataset.empty = 'true';
-    el.planPrimary.textContent = '–';
-    el.planSecondary.hidden = true;
-    return;
-  }
+  el.weekBody.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    const sessions = sessionsOn(cal, date);
+    const row = h(sessions.length ? 'button' : 'div', 'week-day');
+    const name = date === today ? 'I dag' : capitalize(weekdayOf(date).slice(0, 3));
+    const list = h('span', 'week-sessions');
 
-  el.planLabel.dataset.empty = 'false';
+    if (sessions.length) {
+      row.type = 'button';
+      row.dataset.date = date;
+      row.addEventListener('click', () => showDay(date));
+      for (const s of sessions) {
+        const title = h('span', 'week-title', s.title);
+        title.title = s.title;
+        list.append(h('span', 'week-session', dot(s.kind), title, h('span', 'week-time', s.time || '')));
+      }
+    } else {
+      list.append(h('span', 'week-none', from && date >= from ? 'Ingen økt' : '–'));
+    }
 
-  // Er bare én av dem satt opp, vis kun den linjen — i hovedlinjen.
-  const primary = styrke.length ? styrke : loping;
-  const secondary = styrke.length ? loping : [];
+    if (date === today) {
+      row.dataset.today = '';
+      row.setAttribute('aria-current', 'date');
+    }
+    row.append(h('span', 'week-name', name), list);
+    return row;
+  }));
 
-  el.planPrimary.textContent = primary.join(' · ');
-  el.planPrimary.title = primary.join(' · ');
-
-  if (secondary.length) {
-    el.planSecondary.hidden = false;
-    el.planSecondary.textContent = secondary.join(' · ');
-    el.planSecondary.title = secondary.join(' · ');
+  if (!cal) {
+    const link = h('a', '', 'Hent fra Google Kalender');
+    link.href = '/vurderinger';
+    el.weekFoot.replaceChildren(link);
   } else {
-    el.planSecondary.hidden = true;
+    el.weekFoot.replaceChildren(...Object.entries(KIND_LABEL).map(([k, label]) => h('span', '', dot(k), label)));
   }
+}
 
-  fadeIn(el.planPrimary);
+function showDay(date) {
+  openDay = date;
+  renderWeek(lsGet(LS.calendar));
+  el.weekHead.querySelector('.week-back').focus({ preventScroll: true });
+}
+
+function showWeek() {
+  const date = openDay;
+  openDay = null;
+  renderWeek(lsGet(LS.calendar));
+  el.weekBody.querySelector(`[data-date="${date}"]`)?.focus({ preventScroll: true });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && openDay && !document.querySelector('.editor-overlay')) showWeek();
+});
+
+/** Detaljer for én dag: planen fra kalenderen, og styrke fra Hevy. */
+function renderDay(cal, date) {
+  const sessions = sessionsOn(cal, date);
+  const back = h('button', 'week-back', '← Uka');
+  back.type = 'button';
+  back.addEventListener('click', showWeek);
+  el.weekHead.replaceChildren(back, h('span', 'card-label', `${weekdayOf(date)} ${shortDate(date)}`));
+  el.weekFoot.replaceChildren();
+
+  const detail = h('div', 'detail', ...sessions.map(s => {
+    const block = h('div', '',
+      h('h2', 'detail-title', s.title),
+      h('p', 'detail-meta', dot(s.kind), [KIND_LABEL[s.kind], s.time].filter(Boolean).join(' · ')));
+    if (s.notes) block.append(h('p', 'detail-notes', s.notes));
+    return block;
+  }));
+  el.weekBody.replaceChildren(detail);
+  el.weekBody.scrollTop = 0;
+
+  const strength = sessions.filter(s => s.kind === 'styrke');
+  if (!strength.length) return;
+
+  const log = h('div', 'detail-log', h('div', 'detail-log-head', 'Henter fra Hevy…'));
+  detail.append(log);
+  loadHevy().then(workouts => {
+    const { head, workout } = pickWorkout(workouts, strength, date);
+    log.replaceChildren(h('div', 'detail-log-head', head));
+    for (const ex of workout?.exercises || []) {
+      log.append(h('div', '', ex.title, h('div', 'detail-sets', ex.sets)));
+    }
+  }).catch(() => {
+    log.replaceChildren(h('div', 'detail-log-head', 'Fikk ikke hentet økter fra Hevy.'));
+  });
 }
 
 /**
@@ -1326,7 +1530,7 @@ function renderSentence(text) {
 function renderFromCache() {
   const cal = lsGet(LS.calendar);
   renderAssessmentCard(cal);
-  renderPlanCard(cal);
+  renderWeek(cal);
 
   const cached = lsGet(LS.sentence);
   if (cached && cached.date === osloDate()) renderSentence(cached.sentence);
@@ -1399,7 +1603,7 @@ async function refreshCalendar(token) {
     const data = await loadCalendarData(token);
     lsSet(LS.calendar, data);
     renderAssessmentCard(data);
-    renderPlanCard(data);
+    renderWeek(data);
     return true;
   } catch (err) {
     if (String(err.message) === '401') clearToken();
@@ -1410,7 +1614,8 @@ async function refreshCalendar(token) {
 /** Bakgrunnsoppfriskning: bare hvis cachen er gammel OG vi har token. */
 async function maybeRefreshCalendar() {
   const cal = lsGet(LS.calendar);
-  const fresh = cal && Date.now() - cal.fetchedAt < CAL_MAX_AGE_MS;
+  // Cache uten fetchedFrom er fra før ukesblokken og mangler dagene som har vært.
+  const fresh = cal?.fetchedFrom && Date.now() - cal.fetchedAt < CAL_MAX_AGE_MS;
   if (fresh) return;
 
   const token = loadToken();
@@ -1425,7 +1630,7 @@ async function maybeRefreshCalendar() {
 function openCommandPalette() {
   // TODO: kommandopaletten er ikke designet ennå. Alt som ikke har en fast
   // plass på skjermen skal bo her — søk, AI-chat, Hevy-statistikk
-  // (fetchHevyWorkouts() under), vær, tilkobling mot Google.
+  // over tid, vær, tilkobling mot Google.
 }
 
 document.addEventListener('keydown', e => {
@@ -1436,25 +1641,65 @@ document.addEventListener('keydown', e => {
 });
 
 /* ══════════════════════════════════════════════════════════════════════
-   10. HEVY — beholdt for ⌘K senere. Ikke koblet til hovedskjermen.
+   10. HEVY — hentes først når du åpner en styrkedag i ukesblokken
    ══════════════════════════════════════════════════════════════════ */
 
-async function fetchHevyWorkouts(pages = 4, pageSize = 10) {
-  const all = [];
-  for (let page = 1; page <= pages; page++) {
-    try {
-      const res = await fetch(`/api/hevy?page=${page}&pageSize=${pageSize}`);
-      if (!res.ok) break;
-      const data = await res.json();
-      const workouts = data.workouts || (Array.isArray(data) ? data : []);
-      all.push(...workouts);
-      if (workouts.length < pageSize) break;
-    } catch (_) { break; }
+const HEVY_MAX_AGE_MS = 15 * 60 * 1000;
+const fmtNum = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 2 });
+
+/** Arbeidssett som tekst, like sett slått sammen: «2 × 5 på 95 kg». */
+function formatSets(sets) {
+  const work = sets.filter(s => s.type !== 'warmup');
+  const groups = [];
+  for (const s of work.length ? work : sets) {
+    const amount = s.reps != null ? String(s.reps)
+      : s.duration_seconds != null ? `${s.duration_seconds} s`
+      : s.distance_meters != null ? `${fmtNum.format(s.distance_meters)} m` : '–';
+    const text = s.weight_kg ? `${amount} på ${fmtNum.format(s.weight_kg)} kg` : amount;
+    const last = groups[groups.length - 1];
+    if (last?.text === text) last.n++;
+    else groups.push({ text, n: 1 });
   }
-  lsSet(LS.hevy, { workouts: all, fetchedAt: Date.now() });
-  return all;
+  return groups.map(g => (g.n > 1 ? `${g.n} × ${g.text}` : g.text)).join(', ');
 }
-window.fetchHevyWorkouts = fetchHevyWorkouts;
+
+async function loadHevy() {
+  const cached = lsGet(LS.hevy);
+  if (cached?.v === 2 && Date.now() - cached.fetchedAt < HEVY_MAX_AGE_MS) return cached.workouts;
+
+  const pages = await Promise.all([1, 2, 3, 4].map(async page => {
+    const res = await fetch(`/api/hevy?page=${page}&pageSize=10`);
+    if (!res.ok) throw new Error(String(res.status));
+    return (await res.json()).workouts || [];
+  }));
+  const workouts = pages.flat().map(w => ({
+    date: osloDate(new Date(w.start_time)),
+    title: w.title,
+    exercises: w.exercises.map(e => ({ title: e.title, sets: formatSets(e.sets) })),
+  })).sort((a, b) => b.date.localeCompare(a.date));
+
+  lsSet(LS.hevy, { v: 2, workouts, fetchedAt: Date.now() });
+  return workouts;
+}
+
+/** Samme økt heter litt ulikt: «Bein (kort)» i kalenderen, «legs» i Hevy. */
+function workoutKey(title) {
+  const t = title.toLowerCase().replace(/\(.*?\)/g, '').trim().replace(/\s+/g, ' ');
+  return /\b(legs?|bein)\b/.test(t) ? 'bein' : t;
+}
+
+/** Økten som ble logget den dagen, ellers forrige økt med samme navn. */
+function pickWorkout(workouts, strength, date) {
+  const keys = strength.map(s => workoutKey(s.title));
+  const sameDay = workouts.filter(w => w.date === date);
+  const logged = sameDay.find(w => keys.includes(workoutKey(w.title))) || sameDay[0];
+  if (logged) return { head: `Logget i Hevy · ${logged.title.trim()}`, workout: logged };
+
+  const prev = workouts.find(w => w.date < date && keys.includes(workoutKey(w.title)));
+  return prev
+    ? { head: `Sist · ${shortDate(prev.date)}`, workout: prev }
+    : { head: 'Fant ingen tidligere økt med samme navn i Hevy.', workout: null };
+}
 
 /* ══════════════════════════════════════════════════════════════════════
    11. OPPSTART
