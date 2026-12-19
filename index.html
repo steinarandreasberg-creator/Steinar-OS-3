@@ -43,8 +43,6 @@ const BACKGROUNDS = {
 };
 
 // ── Google Calendar ──────────────────────────────────────────────────
-const GOOGLE_CLIENT_ID = '317129810780-q75l1ktememfqqf5brtqdmf8gldj5ctf.apps.googleusercontent.com';
-const GOOGLE_SCOPE     = 'https://www.googleapis.com/auth/calendar.readonly';
 const CAL = {
   skole:  '1a01f59babef9d2303244482713dd84435a44cc33e01b47803e747c1ad708b1c@group.calendar.google.com',
   styrke: '452cafe832a573c8c5ebca1fd61f4a7466fdc8c5540fda2b6b650d4715fcff60@group.calendar.google.com',
@@ -1140,10 +1138,6 @@ function loadToken() {
   return t && t.token && t.expires > Date.now() ? t.token : null;
 }
 
-function saveToken(resp) {
-  lsSet(LS.gtoken, { token: resp.access_token, expires: Date.now() + (resp.expires_in - 120) * 1000 });
-}
-
 function clearToken() {
   try { localStorage.removeItem(LS.gtoken); } catch (_) {}
 }
@@ -1401,36 +1395,9 @@ async function ensureSentence() {
 
    Vi spør aldri om innlogging av seg selv. Cachen brukes så lenge den
    finnes; ny henting skjer bare når (a) cachen er eldre enn et døgn og vi
-   fortsatt har et gyldig token, eller (b) du kobler til manuelt (klikk på
-   vurderingskortet når det er tomt, «Oppdater»-knappen på /vurderinger,
-   eller window.connectGoogle() fra konsollen).
+   fortsatt har et gyldig token, eller (b) du trykker «Oppdater» på
+   /vurderinger, som logger inn og sender deg tilbake hit.
    ══════════════════════════════════════════════════════════════════ */
-
-let tokenClient = null;
-
-function loadGis() {
-  return new Promise((resolve, reject) => {
-    if (window.google?.accounts?.oauth2) return resolve();
-    const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.async = true;
-    s.onload = resolve;
-    s.onerror = () => reject(new Error('GIS'));
-    document.head.appendChild(s);
-  });
-}
-
-async function getTokenClient() {
-  await loadGis();
-  if (!tokenClient) {
-    tokenClient = window.google.accounts.oauth2.initTokenClient({
-      client_id: GOOGLE_CLIENT_ID,
-      scope: GOOGLE_SCOPE,
-      callback: () => {},
-    });
-  }
-  return tokenClient;
-}
 
 async function refreshCalendar(token) {
   try {
@@ -1445,20 +1412,6 @@ async function refreshCalendar(token) {
   }
 }
 
-/** Manuell tilkobling. Krever et brukerklikk (popup). */
-async function connectGoogle() {
-  const client = await getTokenClient();
-  return new Promise(resolve => {
-    client.callback = async resp => {
-      if (!resp || !resp.access_token) return resolve(false);
-      saveToken(resp);
-      resolve(await refreshCalendar(resp.access_token));
-    };
-    client.requestAccessToken();
-  });
-}
-window.connectGoogle = connectGoogle;
-
 /** Bakgrunnsoppfriskning: bare hvis cachen er gammel OG vi har token. */
 async function maybeRefreshCalendar() {
   const cal = lsGet(LS.calendar);
@@ -1469,17 +1422,6 @@ async function maybeRefreshCalendar() {
   if (!token) return; // ingen prompt — vi lever videre på cachen
   await refreshCalendar(token);
 }
-
-// Er kortet helt uten data, blir selve kortet tilkoblingsknappen i stedet
-// for en lenke. Med data oppfører det seg som designet (→ /vurderinger).
-document.getElementById('card-assessment').addEventListener('click', e => {
-  const cal = lsGet(LS.calendar);
-  const today = osloDate();
-  const hasData = (cal?.assessments || []).some(a => a.date >= today);
-  if (hasData) return;
-  e.preventDefault();
-  connectGoogle();
-});
 
 /* ══════════════════════════════════════════════════════════════════════
    9. ⌘K — kommandopaletten er ikke designet ennå

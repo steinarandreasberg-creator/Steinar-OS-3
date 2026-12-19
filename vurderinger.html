@@ -11,8 +11,8 @@
 
   Den gjør to ting inntil videre:
    1. lister opp kommende vurderinger fra den cachede kalenderdataen
-   2. gir en knapp for å hente kalenderen på nytt (krever brukerklikk,
-      ellers blokkerer nettleseren Google-popupen)
+   2. gir en knapp for å hente kalenderen på nytt (siden går til Google
+      og tilbake, uten popup)
 
   Punkt 2 er hvordan du oppdaterer dataen etter at du har endret
   treningsplanene dine. Hovedskjermen spør aldri om innlogging av seg selv.
@@ -170,47 +170,88 @@ function render() {
     : '';
 }
 
-elRefresh.addEventListener('click', async () => {
+// ── Innlogging uten popup ────────────────────────────────────────────
+// Hele siden går til Google og kommer tilbake hit med tokenet i #-delen av
+// adressen. Returadressen må stå under «Autoriserte omdirigerings-URI-er»
+// på OAuth-klienten i Google Cloud Console.
+const STATE_KEY = 'sos3-oauth-state';
+
+function startLogin() {
+  const state = crypto.randomUUID();
+  sessionStorage.setItem(STATE_KEY, state);
+  const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  url.search = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: `${location.origin}/vurderinger`,
+    response_type: 'token',
+    scope: GOOGLE_SCOPE,
+    state,
+  });
+  location.assign(url);
+}
+
+/** Kalles ved innlasting. Returnerer true hvis innloggingen lyktes. */
+function finishLogin() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (!params.has('access_token') && !params.has('error')) return false;
+
+  // Tokenet skal ikke bli liggende i adressefeltet eller historikken.
+  history.replaceState(null, '', location.pathname);
+
+  const expected = sessionStorage.getItem(STATE_KEY);
+  sessionStorage.removeItem(STATE_KEY);
+  if (!expected || params.get('state') !== expected) {
+    throw new Error('Innloggingen kunne ikke bekreftes. Prøv igjen.');
+  }
+  if (params.has('error')) {
+    throw new Error(params.get('error') === 'access_denied'
+      ? 'Du ga ikke tilgang til kalenderen. Prøv igjen.'
+      : `Google ga ikke tilgang (${params.get('error')}).`);
+  }
+  if (!(params.get('scope') || '').split(' ').includes(GOOGLE_SCOPE)) {
+    throw new Error('Kalendertilgangen ble ikke krysset av hos Google. Prøv igjen.');
+  }
+
+  // Lagre tokenet og ugyldiggjør cachen. Hovedskjermen eier hentelogikken og
+  // henter 12-månedersvinduet på nytt når den lastes.
+  const seconds = Number(params.get('expires_in')) || 3600;
+  localStorage.setItem(LS.gtoken, JSON.stringify({
+    token: params.get('access_token'),
+    expires: Date.now() + (seconds - 120) * 1000,
+  }));
+  const cal = lsGet(LS.calendar);
+  if (cal) { cal.fetchedAt = 0; localStorage.setItem(LS.calendar, JSON.stringify(cal)); }
+  return true;
+}
+
+elRefresh.addEventListener('click', () => {
   elRefresh.disabled = true;
-  elStatus.textContent = 'Henter…';
+  elStatus.textContent = 'Går til Google…';
   try {
-    // Hovedskjermen eier hentelogikken. Her gjenbruker vi den ved å gi
-    // index.html beskjed om å hente på nytt neste gang den lastes — men vi
-    // gjør selve OAuth-klikket her, hvor brukeren faktisk trykker.
-    await new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://accounts.google.com/gsi/client';
-      s.async = true;
-      s.onload = resolve;
-      s.onerror = () => reject(new Error('Fikk ikke lastet Google-skriptet'));
-      document.head.appendChild(s);
-    });
-
-    const token = await new Promise(resolve => {
-      google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID,
-        scope: GOOGLE_SCOPE,
-        callback: r => resolve(r?.access_token || null),
-      }).requestAccessToken();
-    });
-
-    if (!token) throw new Error('Ingen tilgang gitt');
-
-    // Ugyldiggjør cachen og lagre tokenet. Hovedskjermen henter 12-måneders-
-    // vinduet på nytt ved neste innlasting.
-    localStorage.setItem(LS.gtoken, JSON.stringify({ token, expires: Date.now() + 3000 * 1000 }));
-    const cal = lsGet(LS.calendar);
-    if (cal) { cal.fetchedAt = 0; localStorage.setItem(LS.calendar, JSON.stringify(cal)); }
-
-    elStatus.textContent = 'Klar — går tilbake…';
-    location.href = '/';
+    startLogin();
   } catch (err) {
     elStatus.textContent = err.message;
     elRefresh.disabled = false;
   }
 });
 
+// Tilbakeknappen kan vise siden slik den var da du forlot den.
+window.addEventListener('pageshow', e => {
+  if (!e.persisted) return;
+  elRefresh.disabled = false;
+  render();
+});
+
 render();
+try {
+  if (finishLogin()) {
+    elRefresh.disabled = true;
+    elStatus.textContent = 'Klar — går tilbake…';
+    location.replace('/');
+  }
+} catch (err) {
+  elStatus.textContent = err.message;
+}
 </script>
 </body>
 </html>
