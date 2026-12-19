@@ -129,6 +129,8 @@ const LS = {
   --col-gap: 12px;
   --cols-w: calc(2 * var(--col-w) + var(--col-gap));
   --week-w: 286px;
+  /* Utvidet: fra høyre marg helt bort til prosjektkolonnen. */
+  --week-open-w: calc(100vw - 2 * var(--side) - var(--cols-w) - 24px);
   --tile-gap: 9px;
 }
 
@@ -174,6 +176,7 @@ const LS = {
 
   --card-bg: rgba(18,38,56,0.42);
   --week-bg: rgba(18,34,48,0.60);
+  --week-bg-open: rgba(18,34,48,0.80);
   --card-border: rgba(255,255,255,0.40);
   --card-blur: blur(30px) saturate(1.2);
   --card-shadow: none;
@@ -227,6 +230,7 @@ const LS = {
   --sentence-em: rgba(240,246,252,0.70);
 
   --week-bg: rgba(14,20,28,0.52);
+  --week-bg-open: rgba(14,20,28,0.80);
   --card-bg: linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.05) 100%);
   --card-border: rgba(255,255,255,0.18);
   --card-blur: blur(30px) saturate(1.4);
@@ -561,26 +565,61 @@ a { color: inherit; text-decoration: none; }
   top: 92px;
   bottom: var(--bottom);
   width: var(--week-w);
-  padding: 20px 12px 14px;
   border-radius: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  overflow: clip;
   background: var(--week-bg);
   border: 1px solid var(--card-border);
   -webkit-backdrop-filter: var(--card-blur);
   backdrop-filter: var(--card-blur);
   box-shadow: var(--card-shadow);
   color: var(--card-primary);
+  transition: width 260ms cubic-bezier(0.2, 0.8, 0.2, 1), background 200ms ease;
 }
+
+.week[data-open] { width: var(--week-open-w); background: var(--week-bg-open); }
+.sentence { transition: opacity 160ms ease; }
+.stage:has(.week[data-open]) .sentence { opacity: 0; }
+
+/* Uka ligger forankret til høyre og flytter seg ikke når blokken utvides. */
+.week-side {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc(var(--week-w) - 2px);
+  padding: 16px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Har sin endelige bredde hele tiden, så teksten ikke brytes om underveis. */
+.week-main {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--week-w) - 2px);
+  width: calc(var(--week-open-w) - var(--week-w));
+  padding: 16px 4px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 120ms ease, visibility 0s 120ms;
+}
+
+.week[data-open] .week-main { visibility: visible; opacity: 1; transition: opacity 200ms ease 100ms; }
+
+.panel { background: rgba(255,255,255,0.07); border-radius: 16px; padding: 18px 20px; }
+.panel-day { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.panel-trend { flex: none; padding-bottom: 12px; }
 
 .week-head {
   flex: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 18px;
-  padding: 0 10px;
+  min-height: 28px;
+  padding: 0 4px 0 10px;
 }
 
 .week-body {
@@ -614,7 +653,8 @@ a { color: inherit; text-decoration: none; }
 
 button.week-day { cursor: pointer; transition: background 140ms ease; }
 button.week-day:hover { background: rgba(255,255,255,0.10); }
-.week-day:focus-visible, .week-back:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.week-day[data-selected] { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55); }
+.week-day:focus-visible, .week-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .week-day[data-today] { background: rgba(255,255,255,0.17); }
 .week-name { font-size: 12px; color: var(--card-secondary); }
 .week-day[data-today] .week-name { color: var(--card-primary); font-weight: 400; }
@@ -651,25 +691,68 @@ button.week-day:hover { background: rgba(255,255,255,0.10); }
 .week-foot span { display: flex; align-items: center; gap: 6px; }
 .week-foot a { text-decoration: underline; text-underline-offset: 3px; color: var(--card-primary); }
 
-.week-back {
+.week-toggle {
   appearance: none;
   border: 0;
-  margin: 0 0 0 -6px;
-  padding: 4px 6px;
-  border-radius: 8px;
-  background: transparent;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(255,255,255,0.12);
   font: inherit;
   font-size: 12px;
+  font-weight: 400;
   color: var(--card-primary);
   cursor: pointer;
+  transition: background 140ms ease;
 }
+.week-toggle:hover { background: rgba(255,255,255,0.22); }
 
-.detail { padding: 4px 10px 10px; display: grid; gap: 18px; font-weight: 300; }
-.detail-title { margin: 0; font-size: 21px; font-weight: 300; line-height: 1.2; overflow-wrap: anywhere; }
+.detail { display: grid; gap: 22px; font-weight: 300; }
+.detail-date { font-size: 12px; color: var(--card-secondary); }
+.detail-title { margin: 0; font-size: 23px; font-weight: 300; line-height: 1.2; overflow-wrap: anywhere; }
 .detail-meta { margin: 5px 0 0; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--card-secondary); }
-.detail-notes { margin: 10px 0 0; font-size: 13px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
-.detail-log { border-top: 1px solid rgba(255,255,255,0.18); padding-top: 14px; display: grid; gap: 11px; font-size: 13px; }
-.detail-log-head { font-size: 12px; color: var(--card-secondary); }
+.detail-cols { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 18px 28px; }
+.detail-cols > :only-child { grid-column: 1 / -1; }
+.detail-head { margin: 0 0 8px; font-size: 12px; font-weight: 300; color: var(--card-secondary); }
+.detail-notes { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.detail-log { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 11px 22px; font-size: 14px; }
+.trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.trend-select {
+  min-width: 0;
+  max-width: 100%;
+  margin-left: -4px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--card-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 300;
+  text-overflow: ellipsis;
+  field-sizing: content;
+  cursor: pointer;
+}
+.trend-select:hover { background: rgba(255,255,255,0.10); }
+.trend-select:focus-visible { outline: 2px solid currentColor; }
+.trend-select option { color: #17212a; background: #fff; }
+.trend-note { flex: none; font-size: 12px; font-weight: 300; color: var(--card-secondary); }
+.trend-plot { position: relative; height: 148px; margin-top: 8px; }
+.trend-plot svg { display: block; width: 100%; height: 100%; }
+.trend-plot text { font-size: 11px; font-weight: 300; fill: var(--card-secondary); font-variant-numeric: tabular-nums; }
+.trend-plot .trend-last { font-size: 13px; font-weight: 400; fill: var(--card-primary); }
+.trend-tip {
+  position: absolute;
+  top: 0;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #101820;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .detail-sets { margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--card-secondary); font-variant-numeric: tabular-nums; }
 
 [hidden] { display: none !important; }
@@ -814,6 +897,8 @@ button.week-day:hover { background: rgba(255,255,255,0.10); }
 }
 
 @media (max-width: 1000px) {
+  .trend-note { display: none; }
+  .detail-cols { grid-template-columns: minmax(0, 1fr); }
   :root { --col-w: 116px; --col-gap: 9px; --week-w: 240px; }
   .sentence { display: none; }
 }
@@ -824,6 +909,7 @@ button.week-day:hover { background: rgba(255,255,255,0.10); }
   .tile { min-height: 34px; border-radius: 12px; }
   .card { height: 126px; padding: 16px 20px; }
   .card-number { font-size: 60px; }
+  .trend-plot { height: 116px; }
 }
 
 /* Smalt: alt stables og siden ruller. */
@@ -842,7 +928,12 @@ button.week-day:hover { background: rgba(255,255,255,0.10); }
   .topbar, .card, .week { grid-column: 1 / -1; }
   .topbar { padding: var(--top) 0 0; }
   .tile { flex: none; }
-  .week-body { overflow: visible; }
+  .week, .week[data-open] { flex: none; width: auto; transition: none; }
+  .week-side, .week-main { position: static; width: auto; }
+  .week-main { display: none; padding: 0 12px 14px; }
+  .week[data-open] .week-main { display: flex; }
+  .week-body, .panel-day { overflow: visible; }
+  .detail-cols { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
 </head>
@@ -912,9 +1003,18 @@ button.week-day:hover { background: rgba(255,255,255,0.10); }
   </a>
 
   <section class="week" id="week" aria-label="Trening denne uka">
-    <div class="week-head" id="week-head"></div>
-    <div class="week-body" id="week-body"></div>
-    <div class="week-foot" id="week-foot"></div>
+    <div class="week-side">
+      <div class="week-head">
+        <span class="card-label" id="week-label">Trening</span>
+        <button type="button" class="week-toggle" id="week-toggle" aria-controls="week-main" aria-expanded="false">Utvid</button>
+      </div>
+      <div class="week-body" id="week-body"></div>
+      <div class="week-foot" id="week-foot"></div>
+    </div>
+    <div class="week-main" id="week-main" inert>
+      <div class="panel panel-day" id="week-detail" aria-live="polite"></div>
+      <div class="panel panel-trend" id="week-trend"></div>
+    </div>
   </section>
 
 </div>
@@ -1329,7 +1429,12 @@ const el = {
   assessmentDays:     document.getElementById('assessment-days'),
   assessmentUnit:     document.getElementById('assessment-unit'),
   assessmentFootnote: document.getElementById('assessment-footnote'),
-  weekHead:           document.getElementById('week-head'),
+  week:               document.getElementById('week'),
+  weekLabel:          document.getElementById('week-label'),
+  weekToggle:         document.getElementById('week-toggle'),
+  weekMain:           document.getElementById('week-main'),
+  weekDetail:         document.getElementById('week-detail'),
+  weekTrend:          document.getElementById('week-trend'),
   weekBody:           document.getElementById('week-body'),
   weekFoot:           document.getElementById('week-foot'),
   sentence:           document.getElementById('sentence'),
@@ -1395,19 +1500,23 @@ function dot(kind) {
   return node;
 }
 
-let openDay = null; // datoen detaljvisningen viser, eller null for uka
+let weekOpen = false;
+let selectedDay = null;
+
+/** Dagen som vises først: i dag, ellers neste dag med økt, ellers den siste. */
+function defaultDay(cal) {
+  const today = osloDate();
+  const monday = mondayOf(today);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter(d => sessionsOn(cal, d).length);
+  return days.find(d => d >= today) || days[days.length - 1] || null;
+}
 
 function renderWeek(cal) {
-  if (openDay) return renderDay(cal, openDay);
-
   const today = osloDate();
   const monday = mondayOf(today);
   const from = cal?.fetchedFrom || cal?.fetchedFor; // dager før dette er ikke hentet
 
-  el.weekHead.replaceChildren(
-    h('span', 'card-label', 'Trening'),
-    h('span', 'card-label', `Uke ${isoWeek(today)}`),
-  );
+  el.weekLabel.textContent = `Trening · uke ${isoWeek(today)}`;
 
   el.weekBody.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i);
@@ -1419,7 +1528,12 @@ function renderWeek(cal) {
     if (sessions.length) {
       row.type = 'button';
       row.dataset.date = date;
-      row.addEventListener('click', () => showDay(date));
+      row.addEventListener('click', () => {
+        selectDay(date);
+        setWeekOpen(true);
+        // På mobil ligger detaljene under uka, gjerne utenfor skjermen.
+        if (!wideScreen.matches) el.weekMain.scrollIntoView({ block: 'start' });
+      });
       for (const s of sessions) {
         const title = h('span', 'week-title', s.title);
         title.title = s.title;
@@ -1444,58 +1558,218 @@ function renderWeek(cal) {
   } else {
     el.weekFoot.replaceChildren(...Object.entries(KIND_LABEL).map(([k, label]) => h('span', '', dot(k), label)));
   }
+
+  // Valgt dag kan ha falt ut av uka, eller mistet økta si.
+  if (!selectedDay || !sessionsOn(cal, selectedDay).length || mondayOf(selectedDay) !== monday) {
+    selectedDay = defaultDay(cal);
+  }
+  if (weekOpen) selectDay(selectedDay);
 }
 
-function showDay(date) {
-  openDay = date;
-  renderWeek(lsGet(LS.calendar));
-  el.weekHead.querySelector('.week-back').focus({ preventScroll: true });
+function selectDay(date) {
+  selectedDay = date;
+  for (const row of el.weekBody.querySelectorAll('[data-date]')) {
+    const on = row.dataset.date === date;
+    row.toggleAttribute('data-selected', on);
+    row.setAttribute('aria-pressed', String(on));
+  }
+  renderDetail(lsGet(LS.calendar), date);
 }
 
-function showWeek() {
-  const date = openDay;
-  openDay = null;
-  renderWeek(lsGet(LS.calendar));
-  el.weekBody.querySelector(`[data-date="${date}"]`)?.focus({ preventScroll: true });
+/* ── Åpne og lukke ───────────────────────────────────────────────────
+   Med mus åpnes blokken når pekeren har hvilt på den litt. Den står åpen
+   til du minimerer, og musen må ut av blokken før den kan åpnes igjen —
+   ellers ville den åpnet seg med en gang under pekeren. */
+const HOVER_OPEN_MS = 200;
+const wideScreen = window.matchMedia('(min-width: 821px)');
+let hoverTimer = null;
+let hoverArmed = true;
+
+function setWeekOpen(open) {
+  clearTimeout(hoverTimer);
+  if (open === weekOpen) return;
+  weekOpen = open;
+  el.week.toggleAttribute('data-open', open);
+  el.weekMain.inert = !open;
+  el.weekToggle.textContent = open ? 'Minimer' : 'Utvid';
+  el.weekToggle.setAttribute('aria-expanded', String(open));
+
+  if (open) {
+    selectDay(selectedDay);
+  } else {
+    hoverArmed = !el.week.matches(':hover');
+    for (const row of el.weekBody.querySelectorAll('[data-date]')) {
+      row.removeAttribute('data-selected');
+      row.removeAttribute('aria-pressed');
+    }
+  }
 }
 
+el.week.addEventListener('pointerenter', e => {
+  if (e.pointerType !== 'mouse' || weekOpen || !hoverArmed || !wideScreen.matches) return;
+  hoverTimer = setTimeout(() => setWeekOpen(true), HOVER_OPEN_MS);
+});
+el.week.addEventListener('pointerleave', () => {
+  clearTimeout(hoverTimer);
+  hoverArmed = true;
+});
+el.weekToggle.addEventListener('click', () => setWeekOpen(!weekOpen));
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && openDay && !document.querySelector('.editor-overlay')) showWeek();
+  if (e.key !== 'Escape' || !weekOpen || document.querySelector('.editor-overlay')) return;
+  if (el.weekMain.contains(document.activeElement)) el.weekToggle.focus({ preventScroll: true });
+  setWeekOpen(false);
 });
 
-/** Detaljer for én dag: planen fra kalenderen, og styrke fra Hevy. */
-function renderDay(cal, date) {
-  const sessions = sessionsOn(cal, date);
-  const back = h('button', 'week-back', '← Uka');
-  back.type = 'button';
-  back.addEventListener('click', showWeek);
-  el.weekHead.replaceChildren(back, h('span', 'card-label', `${weekdayOf(date)} ${shortDate(date)}`));
-  el.weekFoot.replaceChildren();
+/* ── Valgt dag: plan fra kalenderen, styrke fra Hevy ─────────────── */
 
-  const detail = h('div', 'detail', ...sessions.map(s => {
-    const block = h('div', '',
-      h('h2', 'detail-title', s.title),
-      h('p', 'detail-meta', dot(s.kind), [KIND_LABEL[s.kind], s.time].filter(Boolean).join(' · ')));
-    if (s.notes) block.append(h('p', 'detail-notes', s.notes));
-    return block;
-  }));
-  el.weekBody.replaceChildren(detail);
-  el.weekBody.scrollTop = 0;
-
+async function renderDetail(cal, date) {
+  const sessions = date ? sessionsOn(cal, date) : [];
   const strength = sessions.filter(s => s.kind === 'styrke');
-  if (!strength.length) return;
+  const log = h('div', '', h('p', 'detail-head', 'Henter fra Hevy…'));
 
-  const log = h('div', 'detail-log', h('div', 'detail-log-head', 'Henter fra Hevy…'));
-  detail.append(log);
-  loadHevy().then(workouts => {
-    const { head, workout } = pickWorkout(workouts, strength, date);
-    log.replaceChildren(h('div', 'detail-log-head', head));
-    for (const ex of workout?.exercises || []) {
-      log.append(h('div', '', ex.title, h('div', 'detail-sets', ex.sets)));
-    }
-  }).catch(() => {
-    log.replaceChildren(h('div', 'detail-log-head', 'Fikk ikke hentet økter fra Hevy.'));
+  const blocks = sessions.map(s => {
+    const cols = h('div', 'detail-cols');
+    if (s.notes) cols.append(h('div', '', h('p', 'detail-head', 'Plan'), h('p', 'detail-notes', s.notes)));
+    if (s === strength[0]) cols.append(log);
+    return h('div', '',
+      h('h2', 'detail-title', s.title),
+      h('p', 'detail-meta', dot(s.kind), [KIND_LABEL[s.kind], s.time].filter(Boolean).join(' · ')),
+      cols);
   });
+
+  el.weekDetail.replaceChildren(h('div', 'detail',
+    h('div', 'detail-date', date ? `${capitalize(weekdayOf(date))} ${shortDate(date)}` : 'Ingen økter denne uka.'),
+    ...blocks));
+  el.weekDetail.scrollTop = 0;
+
+  let workouts;
+  try {
+    workouts = await loadHevy();
+  } catch (_) {
+    if (date !== selectedDay) return;
+    log.replaceChildren(h('p', 'detail-head', 'Fikk ikke hentet økter fra Hevy.'));
+    el.weekTrend.replaceChildren(h('p', 'detail-head', 'Styrkeutviklingen vises når Hevy svarer igjen.'));
+    return;
+  }
+  if (date !== selectedDay) return; // en annen dag ble valgt imens
+
+  let workout = null;
+  if (strength.length) {
+    const picked = pickWorkout(workouts, strength, date);
+    workout = picked.workout;
+    log.replaceChildren(
+      h('p', 'detail-head', picked.head),
+      h('div', 'detail-log', ...(workout?.exercises || []).map(ex =>
+        h('div', '', ex.title, h('div', 'detail-sets', ex.sets.replace(/ (?=kg|s\b|på|×|\d)/g, (m, i, t) => (t[i - 1] === ',' ? ' ' : '\u00a0')))))));
+  }
+  renderTrend(workouts, workout);
+}
+
+/* ── Styrkeutvikling: tyngste arbeidssett per dag, én øvelse om gangen ── */
+
+const MIN_TREND_POINTS = 3;
+
+/** Øvelse → [{ date, kg }] i stigende datorekkefølge. */
+function trendSeries(workouts) {
+  const byTitle = new Map();
+  for (const w of workouts) {
+    for (const ex of w.exercises) {
+      if (!ex.top) continue;
+      const days = byTitle.get(ex.title) || byTitle.set(ex.title, new Map()).get(ex.title);
+      days.set(w.date, Math.max(ex.top, days.get(w.date) || 0));
+    }
+  }
+  return new Map([...byTitle]
+    .filter(([, days]) => days.size >= MIN_TREND_POINTS)
+    .sort((a, b) => b[1].size - a[1].size)
+    .map(([title, days]) => [title, [...days].map(([date, kg]) => ({ date, kg }))
+      .sort((a, b) => a.date.localeCompare(b.date))]));
+}
+
+function renderTrend(workouts, workout) {
+  const series = trendSeries(workouts);
+  if (!series.size) {
+    el.weekTrend.replaceChildren(h('p', 'detail-head', 'For få økter i Hevy til å vise utvikling.'));
+    return;
+  }
+
+  const select = h('select', 'trend-select', ...[...series.keys()].map(t => new Option(t, t)));
+  select.setAttribute('aria-label', 'Øvelse');
+  select.value = workout?.exercises.find(ex => series.has(ex.title))?.title || series.keys().next().value;
+
+  const plot = h('div', 'trend-plot');
+  const draw = () => drawTrend(plot, series.get(select.value), select.value);
+  select.addEventListener('change', draw);
+  el.weekTrend.replaceChildren(
+    h('div', 'trend-head', select, h('span', 'trend-note', 'Tyngste arbeidssett per økt')), plot);
+  draw();
+  trendObserver.disconnect();
+  redrawTrend = draw;
+  trendObserver.observe(plot);
+}
+
+let redrawTrend = () => {};
+const trendObserver = new ResizeObserver(() => redrawTrend());
+
+function svg(tag, attrs, text) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function drawTrend(plot, points, title) {
+  const W = plot.clientWidth, H = plot.clientHeight;
+  if (!W || !H) return;
+  const kg = v => `${fmtNum.format(v)} kg`;
+  const left = 44, right = W - 66, top = 14, bottom = H - 24;
+
+  // Runde akseverdier rundt dataene; aksen starter bevisst ikke på null.
+  const lo = Math.min(...points.map(p => p.kg)), hi = Math.max(...points.map(p => p.kg));
+  const step = [0.5, 1, 2.5, 5, 10, 20, 50, 100].find(s => (hi - lo) / s <= 2) || 200;
+  const y0 = Math.max(0, Math.floor(lo / step) * step - (lo === hi ? step : 0));
+  const y1 = Math.max(Math.ceil(hi / step) * step, y0 + step);
+  const t0 = toUtc(points[0].date), t1 = toUtc(points[points.length - 1].date);
+  const x = p => left + (toUtc(p.date) - t0) / (t1 - t0) * (right - left);
+  const y = v => bottom - (v - y0) / (y1 - y0) * (bottom - top);
+
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+  for (let v = y0; v <= y1 + step / 10; v += step) {
+    root.append(
+      svg('line', { x1: left, x2: right, y1: y(v), y2: y(v), stroke: 'rgba(255,255,255,0.16)' }),
+      svg('text', { x: left - 10, y: y(v) + 4, 'text-anchor': 'end' }, fmtNum.format(v)));
+  }
+  const first = points[0], last = points[points.length - 1];
+  root.append(
+    svg('text', { x: left, y: H - 5 }, shortDate(first.date)),
+    svg('text', { x: right, y: H - 5, 'text-anchor': 'end' }, shortDate(last.date)),
+    svg('polyline', {
+      points: points.map(p => `${x(p)},${y(p.kg)}`).join(' '),
+      fill: 'none', stroke: '#fac775', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+    }),
+    ...points.map(p => svg('circle', { cx: x(p), cy: y(p.kg), r: p === last ? 4.5 : 3, fill: '#fac775' })),
+    svg('text', { class: 'trend-last', x: right + 11, y: y(last.kg) + 4 }, kg(last.kg)));
+
+  const cross = svg('line', { y1: top, y2: bottom, stroke: 'rgba(255,255,255,0.5)', visibility: 'hidden' });
+  root.append(cross);
+  const tip = h('div', 'trend-tip');
+  tip.hidden = true;
+
+  // Nærmeste punkt langs tidsaksen, så man slipper å treffe selve prikken.
+  plot.onpointermove = e => {
+    const px = e.clientX - plot.getBoundingClientRect().left;
+    const p = points.reduce((a, b) => (Math.abs(x(b) - px) < Math.abs(x(a) - px) ? b : a));
+    cross.setAttribute('x1', x(p));
+    cross.setAttribute('x2', x(p));
+    cross.setAttribute('visibility', 'visible');
+    tip.textContent = `${shortDate(p.date)} · ${kg(p.kg)}`;
+    tip.hidden = false;
+    tip.style.left = `${Math.min(Math.max(0, x(p) - tip.offsetWidth / 2), W - tip.offsetWidth)}px`;
+  };
+  plot.onpointerleave = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
+
+  plot.replaceChildren(root, tip, h('ul', 'sr-only',
+    ...points.map(p => h('li', '', `${title}, ${shortDate(p.date)}: ${kg(p.kg)}`))));
 }
 
 /**
@@ -1641,7 +1915,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ══════════════════════════════════════════════════════════════════════
-   10. HEVY — hentes først når du åpner en styrkedag i ukesblokken
+   10. HEVY — hentes først når ukesblokken utvides
    ══════════════════════════════════════════════════════════════════ */
 
 const HEVY_MAX_AGE_MS = 15 * 60 * 1000;
@@ -1663,11 +1937,18 @@ function formatSets(sets) {
   return groups.map(g => (g.n > 1 ? `${g.n} × ${g.text}` : g.text)).join(', ');
 }
 
-async function loadHevy() {
-  const cached = lsGet(LS.hevy);
-  if (cached?.v === 2 && Date.now() - cached.fetchedAt < HEVY_MAX_AGE_MS) return cached.workouts;
+let hevyRequest = null;
 
-  const pages = await Promise.all([1, 2, 3, 4].map(async page => {
+/** Flere dager kan be om øktene samtidig — del ett og samme kall. */
+function loadHevy() {
+  return hevyRequest ||= fetchHevy().finally(() => { hevyRequest = null; });
+}
+
+async function fetchHevy() {
+  const cached = lsGet(LS.hevy);
+  if (cached?.v === 3 && Date.now() - cached.fetchedAt < HEVY_MAX_AGE_MS) return cached.workouts;
+
+  const pages = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(async page => {
     const res = await fetch(`/api/hevy?page=${page}&pageSize=10`);
     if (!res.ok) throw new Error(String(res.status));
     return (await res.json()).workouts || [];
@@ -1675,10 +1956,14 @@ async function loadHevy() {
   const workouts = pages.flat().map(w => ({
     date: osloDate(new Date(w.start_time)),
     title: w.title,
-    exercises: w.exercises.map(e => ({ title: e.title, sets: formatSets(e.sets) })),
+    exercises: w.exercises.map(e => ({
+      title: e.title,
+      sets: formatSets(e.sets),
+      top: Math.max(0, ...e.sets.filter(s => s.type !== 'warmup').map(s => s.weight_kg || 0)),
+    })),
   })).sort((a, b) => b.date.localeCompare(a.date));
 
-  lsSet(LS.hevy, { v: 2, workouts, fetchedAt: Date.now() });
+  lsSet(LS.hevy, { v: 3, workouts, fetchedAt: Date.now() });
   return workouts;
 }
 
